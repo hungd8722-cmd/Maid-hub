@@ -1,20 +1,3 @@
---[[
-    ██████╗  █████╗ ███████╗███████╗███╗   ██╗    ██╗  ██╗██╗   ██╗██████╗ 
-    ██╔══██╗██╔══██╗╚══███╔╝██╔════╝████╗  ██║    ██║  ██║██║   ██║██╔══██╗
-    ██████╔╝███████║  ███╔╝ █████╗  ██╔██╗ ██║    ███████║██║   ██║██████╔╝
-    ██╔══██╗██╔══██║ ███╔╝  ██╔══╝  ██║╚██╗██║    ██╔══██║██║   ██║██╔══██╗
-    ██║  ██║██║  ██║███████╗███████╗██║ ╚████║    ██║  ██║╚██████╔╝██████╔╝
-    ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚══════╝╚═╝  ╚═══╝    ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ 
-    
-    Script  : Razen Hub
-    Game    : Vox Seas
-    Author  : Razen Hub Dev
-    Version : 1.0.0
-]]--
-
--- ============================================================
--- [ SERVICES ]
--- ============================================================
 local Players           = game:GetService("Players")
 local RunService        = game:GetService("RunService")
 local UserInputService  = game:GetService("UserInputService")
@@ -24,9 +7,6 @@ local Workspace         = game:GetService("Workspace")
 local CoreGui           = game:GetService("CoreGui")
 local HttpService       = game:GetService("HttpService")
 
--- ============================================================
--- [ LOCALS ]
--- ============================================================
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui   = LocalPlayer:WaitForChild("PlayerGui")
 local Character   = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
@@ -34,10 +14,6 @@ local Humanoid    = Character:WaitForChild("Humanoid")
 local RootPart    = Character:WaitForChild("HumanoidRootPart")
 local Camera      = Workspace.CurrentCamera
 
--- ============================================================
--- [ STATE TABLE ]
--- Centralized toggle/value state — no globals scattered around
--- ============================================================
 local State = {
     -- Main
     AutoFarm        = false,
@@ -55,9 +31,9 @@ local State = {
     -- Combat
     AutoAttack      = false,
     SilentAim       = false,
-    AimPart         = "Head",
+    AimPart         = "Body",
     AimFOV          = 120,
-    ShowFOV         = false,
+    ShowFOV         = true,
 
     -- Farm
     AutoFarmEnabled = false,
@@ -70,11 +46,6 @@ local State = {
     KeybindOpen     = Enum.KeyCode.RightShift,
     UIScale         = 1,
 }
-
--- ============================================================
--- [ CONNECTIONS REGISTRY ]
--- Keeps every connection so we can safely disconnect on toggle
--- ============================================================
 local Connections = {}
 
 local function AddConnection(name, conn)
@@ -90,10 +61,6 @@ local function RemoveConnection(name)
         Connections[name] = nil
     end
 end
-
--- ============================================================
--- [ UTILITY ]
--- ============================================================
 local Util = {}
 
 function Util.Notify(title, msg, duration)
@@ -163,10 +130,6 @@ function Util.GetNearestEnemy(radius, targetName)
 
     return nearest
 end
-
--- ============================================================
--- [ THEME ]
--- ============================================================
 local Theme = {
     BG          = Color3.fromRGB(10,  12,  20),
     BGSecondary = Color3.fromRGB(15,  18,  30),
@@ -187,10 +150,6 @@ local Theme = {
     Knob_OFF    = Color3.fromRGB(160, 160, 160),
     Shadow      = Color3.fromRGB(0,   0,   0),
 }
-
--- ============================================================
--- [ GUI BUILDER HELPERS ]
--- ============================================================
 local GUI = {}
 
 function GUI.Make(class, props, parent)
@@ -229,11 +188,6 @@ function GUI.ListLayout(parent, dir, padding, halign, valign)
     }, parent)
 end
 
--- ============================================================
--- [ COMPONENT BUILDERS ]
--- ============================================================
-
--- Label
 function GUI.Label(parent, text, size, color, layoutOrder)
     local lbl = GUI.Make("TextLabel", {
         Text               = text,
@@ -538,11 +492,6 @@ function GUI.Section(parent, text, layoutOrder)
     return lbl
 end
 
--- ============================================================
--- [ MAIN GUI CONSTRUCTION ]
--- ============================================================
-
--- Clean up existing
 pcall(function()
     if CoreGui:FindFirstChild("RazenHub_VS") then
         CoreGui:FindFirstChild("RazenHub_VS"):Destroy()
@@ -688,9 +637,6 @@ local ContentArea = GUI.Make("Frame", {
     BackgroundTransparency = 1,
 }, Window)
 
--- ============================================================
--- [ TAB SYSTEM ]
--- ============================================================
 local Tabs = {}
 local ActiveTab = nil
 
@@ -762,9 +708,6 @@ local function CreateTab(name, icon)
     return scrollFrame
 end
 
--- ============================================================
--- [ BUILD TABS ]
--- ============================================================
 local MainTab     = CreateTab("Main",     "⚙")
 local PlayerTab   = CreateTab("Player",   "👤")
 local CombatTab   = CreateTab("Combat",   "⚔")
@@ -777,9 +720,6 @@ task.defer(function()
     Tabs["Main"].Button.MouseButton1Click:Fire()
 end)
 
--- ============================================================
--- [ DRAGGING ]
--- ============================================================
 local dragging, dragInput, dragStart, startPos = false, nil, nil, nil
 
 TitleBar.InputBegan:Connect(function(inp)
@@ -815,9 +755,6 @@ UserInputService.InputChanged:Connect(function(inp)
     end
 end)
 
--- ============================================================
--- [ CLOSE / MINIMIZE ]
--- ============================================================
 local minimized = false
 local normalSize = Window.Size
 
@@ -843,11 +780,6 @@ UserInputService.InputBegan:Connect(function(inp, gpe)
     end
 end)
 
--- ============================================================
--- [ FEATURE IMPLEMENTATIONS ]
--- ============================================================
-
--- ── CHARACTER REFRESH ──
 LocalPlayer.CharacterAdded:Connect(function(char)
     Character = char
     Humanoid  = char:WaitForChild("Humanoid")
@@ -859,9 +791,6 @@ LocalPlayer.CharacterAdded:Connect(function(char)
     end
 end)
 
--- ─────────────────────────────────────────
--- INFINITE JUMP
--- ─────────────────────────────────────────
 local function SetInfiniteJump(enabled)
     State.InfiniteJump = enabled
     RemoveConnection("InfJump")
@@ -873,9 +802,6 @@ local function SetInfiniteJump(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- NO FALL DAMAGE
--- ─────────────────────────────────────────
 local function SetNoFallDamage(enabled)
     State.NoFall = enabled
     RemoveConnection("NoFall")
@@ -887,9 +813,6 @@ local function SetNoFallDamage(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- WALKSPEED
--- ─────────────────────────────────────────
 local function SetWalkSpeed(val)
     State.WalkSpeed = val
     RemoveConnection("SpeedLoop")
@@ -899,9 +822,6 @@ local function SetWalkSpeed(val)
     end))
 end
 
--- ─────────────────────────────────────────
--- JUMP POWER
--- ─────────────────────────────────────────
 local function SetJumpPower(val)
     State.JumpPower = val
     RemoveConnection("JumpLoop")
@@ -911,9 +831,6 @@ local function SetJumpPower(val)
     end))
 end
 
--- ─────────────────────────────────────────
--- NOCLIP
--- ─────────────────────────────────────────
 local function SetNoclip(enabled)
     State.NoclipActive = enabled
     RemoveConnection("Noclip")
@@ -940,9 +857,6 @@ local function SetNoclip(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- ANTI-VOID  (teleport back if Y < -200)
--- ─────────────────────────────────────────
 local lastSafePos = Vector3.new(0, 10, 0)
 local function SetAntiVoid(enabled)
     State.AntiVoid = enabled
@@ -961,9 +875,6 @@ local function SetAntiVoid(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- SILENT AIM
--- ─────────────────────────────────────────
 local SilentAimEnabled = false
 local function SetSilentAim(enabled)
     SilentAimEnabled = enabled
@@ -1000,9 +911,6 @@ local function SetSilentAim(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- FOV CIRCLE
--- ─────────────────────────────────────────
 local FOVCircle = Drawing and Drawing.new("Circle") or nil
 if FOVCircle then
     FOVCircle.Visible   = false
@@ -1024,9 +932,6 @@ AddConnection("FOVDraw", RunService.RenderStepped:Connect(function()
     end
 end))
 
--- ─────────────────────────────────────────
--- AUTO ATTACK (melee/tool rapid fire)
--- ─────────────────────────────────────────
 local function SetAutoAttack(enabled)
     State.AutoAttack = enabled
     RemoveConnection("AutoAtk")
@@ -1046,9 +951,6 @@ local function SetAutoAttack(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- TELEPORT HELPER
--- ─────────────────────────────────────────
 local function TeleportTo(cframe)
     local _, _, root = Util.GetCharacter()
     if root then
@@ -1067,9 +969,6 @@ local Locations = {
     ["Hidden Cove"]   = CFrame.new(400,  10, -600),
 }
 
--- ─────────────────────────────────────────
--- AUTO FARM (NPC killer loop)
--- ─────────────────────────────────────────
 local function SetAutoFarm(enabled)
     State.AutoFarmEnabled = enabled
     if State.AutoFarmLoop then
@@ -1103,9 +1002,6 @@ local function SetAutoFarm(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- AUTO COLLECT (pick up items in radius)
--- ─────────────────────────────────────────
 local function SetAutoCollect(enabled)
     State.AutoCollect = enabled
     RemoveConnection("AutoCollect")
@@ -1131,9 +1027,6 @@ local function SetAutoCollect(enabled)
     end
 end
 
--- ─────────────────────────────────────────
--- AUTO SELL (walk to sell NPC and interact)
--- ─────────────────────────────────────────
 local function SetAutoSell(enabled)
     State.AutoSell = enabled
     RemoveConnection("AutoSell")
@@ -1165,9 +1058,6 @@ local function SetAutoSell(enabled)
     end
 end
 
--- ============================================================
--- [ POPULATE TABS — MAIN ]
--- ============================================================
 GUI.Section(MainTab, "Overview", 1)
 GUI.Label(MainTab, "  Welcome to Razen Hub v1.0", 12, Theme.TextSub, 2)
 GUI.Sep(MainTab, 3)
@@ -1207,9 +1097,6 @@ GUI.Button(MainTab, "Copy Player Position", function()
     end
 end, 11)
 
--- ============================================================
--- [ POPULATE TABS — PLAYER ]
--- ============================================================
 GUI.Section(PlayerTab, "Movement", 1)
 
 GUI.Slider(PlayerTab, "Walk Speed", 16, 500, 16, function(v)
@@ -1277,9 +1164,6 @@ GUI.Toggle(PlayerTab, "Hide Other Players", false, function(v)
     Util.Notify("Hide Players", v and "ON" or "OFF", 2)
 end, 11)
 
--- ============================================================
--- [ POPULATE TABS — COMBAT ]
--- ============================================================
 GUI.Section(CombatTab, "Aimbot", 1)
 
 GUI.Toggle(CombatTab, "Silent Aim", false, function(v)
@@ -1329,9 +1213,6 @@ GUI.Toggle(CombatTab, "Anti-Stun (State Lock)", false, function(v)
     Util.Notify("Anti-Stun", v and "ON" or "OFF", 2)
 end, 12)
 
--- ============================================================
--- [ POPULATE TABS — FARM ]
--- ============================================================
 GUI.Section(FarmTab, "Auto Farm Config", 1)
 
 GUI.Dropdown(FarmTab, "Target Mob", {
@@ -1394,9 +1275,6 @@ GUI.Button(FarmTab, "Kill Nearest Enemy (Teleport Atk)", function()
     end
 end, 10)
 
--- ============================================================
--- [ POPULATE TABS — TELEPORT ]
--- ============================================================
 GUI.Section(TeleportTab, "Islands & Locations", 1)
 
 local layoutIdx = 2
@@ -1450,9 +1328,6 @@ for _, plr in ipairs(Players:GetPlayers()) do
     end
 end
 
--- ============================================================
--- [ POPULATE TABS — SETTINGS ]
--- ============================================================
 GUI.Section(SettingsTab, "Interface", 1)
 
 GUI.Toggle(SettingsTab, "Notifications", true, function(v)
@@ -1510,9 +1385,6 @@ GUI.Sep(SettingsTab, 8)
 GUI.Label(SettingsTab, "  Razen Hub v1.0 | Vox Seas", 11, Theme.TextSub, 9)
 GUI.Label(SettingsTab, "  Press keybind to toggle visibility", 10, Theme.TextSub, 10)
 
--- ============================================================
--- [ STARTUP ANIMATION ]
--- ============================================================
 Window.Size = UDim2.new(0, 0, 0, 0)
 Window.Visible = true
 Util.Tween(Window, {Size = UDim2.new(0, 520, 0, 420)}, 0.35,
